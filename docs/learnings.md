@@ -2,7 +2,7 @@
 
 What went wrong, why, and how I fixed it.
 
-## M1 — Docker
+## Docker
 
 ### uvicorn is not PID 1
 **Observation:** The log says `Started server process [7]`. Inside the container, PID 1 is `sh -c "uvicorn ..."` and uvicorn is its child.

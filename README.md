@@ -1,25 +1,27 @@
 # ocnyx-platform
 
-Infrastructure and deployment platform for Ocnyx, a FastAPI/React IoT SaaS.
+Containerized local stack for Ocnyx, a FastAPI/React IoT SaaS.
 
-This project takes Ocnyx from a PaaS (Railway) to a reproducible AWS/Kubernetes platform, built step by step as a hands-on DevOps learning project. Production stays on Railway; this repo is a staging and learning environment.
+This project moves Ocnyx from a single PaaS process (Railway) to a reproducible Docker Compose stack, built as a hands-on DevOps learning project. Production stays on Railway; this repo is a staging and learning environment.
 
 Along the way it fixes a real architectural limitation: the API and background workers ran in one process, which prevented horizontal scaling. They are now separated via `OCNYX_ROLE=api|worker|all` ([ADR 001](docs/adr/001-docker-compose-api-worker-split.md)).
 
+## Goal
+
+The full stack runs locally with one command (`docker compose up`), and the API can be scaled horizontally without duplicate background jobs or MQTT conflicts.
+
 ## Status
 
-**M1 — Docker: done** · next: M2 — Kubernetes (local)
+**Completed.** The goal has been reached and the project is closed. The repository is archived as a reference.
 
-## Roadmap
+## Results
 
-| # | Milestone | Goal | Status |
-|---|-----------|------|--------|
-| M1 | Docker | Full stack runs locally with `docker compose up` | ✅ |
-| M2 | Kubernetes (local) | Same system on `kind`/`k3d`, packaged as a Helm chart | ⏳ |
-| M3 | Terraform + AWS | EKS cluster that can be created and destroyed on demand | ⏳ |
-| M4 | Jenkins | Push to Ocnyx deploys automatically to the cluster | ⏳ |
-| M5 | Ansible | Jenkins server provisioned reproducibly | ⏳ |
-| M6 | Monitoring | Prometheus/Grafana, alerts, HPA demo under load | ⏳ |
+- Multi-stage Docker image for api and worker: about −28 % on disk, −32 % content size
+- Non-root user, `HEALTHCHECK` on `/api/health`, uvicorn as PID 1 with graceful shutdown (`docker stop` in 2.4 s instead of a SIGKILL after 10 s)
+- API/worker split with Redis fan-out for websockets, nginx load-balancing the API replicas
+- Local stack with MQTT broker (EMQX), Redis and a telemetry simulator
+
+Details and measurements: [docs/learnings.md](docs/learnings.md)
 
 ## Quick Start
 
@@ -33,7 +35,7 @@ Dashboard and API: http://localhost:8000 · EMQX dashboard: http://localhost:180
 
 ## Tech Stack
 
-Docker · Docker Compose · Kubernetes · Helm · Terraform · AWS (EKS, ECR, VPC) · Jenkins · Ansible · Prometheus · Grafana
+Docker · Docker Compose · nginx · Redis · EMQX (MQTT)
 
 ## Repository Layout
 
@@ -44,10 +46,8 @@ docker/
   nginx.conf     # load balancer for the api replicas
 docs/
   learnings.md   # what went wrong, why, and how it was fixed
-  adr/           # architecture decision records, one per milestone
+  adr/           # architecture decision records
 ```
-
-More folders (`k8s/`, `helm/`, `terraform/`, `jenkins/`, `ansible/`) are added as each milestone starts.
 
 ## Security
 
